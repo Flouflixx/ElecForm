@@ -1,0 +1,11 @@
+output/
+build/
+*.o
+__pycache__/
+generator/main.c
+generator/gen/core.h
+generator/gen/test_all*
+generator/gen/test_math
+generator/gen/test_all.c
+generator/gen/texts.txt
+generator/gen/tail_check.txt
