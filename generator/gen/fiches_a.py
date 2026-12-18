@@ -394,7 +394,7 @@ mono(c, "ccond", "Condensateurs en triangle", "C = Qc / (3 x w x U²)",
      [V("C", "Capacité", "uF"), V("Qc", "Condensateurs", "kvar"), V("f", "Fréquence", "Hz", "50"),
       V("U", "Tension composée", "V", "400")], 1e9 / (3 * TWOPI), [1, -1, -2], [31.3, 50, 400],
      anchors=[({1: 31.3, 2: 50, 3: 400}, 0, 207.8, 2e-3)])
-mono(c, "imot", "Courant d'un moteur tri", "I = Pu / (rac(3) U cos eta)",
+mono(c, "imot", "Courant d'un moteur tri", "I = Pu / (rac(3) U cos phi x eta)",
      "Courant de ligne absorbé par un moteur triphasé à partir de sa puissance utile Pu (plaque signalétique), de son cos phi "
      "et de son rendement eta.\n"
      "Ex : 7,5 kW, 400 V, cos phi 0,8, eta 0,9 : I = 15 A.",

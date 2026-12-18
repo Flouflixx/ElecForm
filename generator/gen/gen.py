@@ -5,6 +5,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import dsl
 import fiches_a, fiches_b   # noqa  (remplissent dsl.CHAPTERS)
 import fiches_c   # noqa
+import fiches_d   # noqa  (ajouts de la version 1.1)
+import fiches_e   # noqa  (v1.2 : matieres, textes)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CH = dsl.CHAPTERS
@@ -206,6 +208,17 @@ for ci, ch in enumerate(CH):
     w('    {"%s", "%s", ch_%d, (int)(sizeof ch_%d / sizeof ch_%d[0])},' % (ch["title"], ch["sub"], ci, ci, ci))
 w("};")
 w("#define NCHAP ((int)(sizeof chapters / sizeof chapters[0]))")
+w("")
+w("/* matieres : le premier menu ; chaque matiere regroupe les chapitres first .. first + n - 1 */")
+w("typedef struct {")
+w("  const char *title, *sub;")
+w("  int first, n;")
+w("} matiere_t;")
+w("static const matiere_t matieres[] = {")
+for _m in dsl.MATIERES:
+    w('    {"%s", "%s", %d, %d},' % _m)
+w("};")
+w("#define NMAT ((int)(sizeof matieres / sizeof matieres[0]))")
 gen_c = "\n".join(out) + "\n"
 
 # ------------------------------------------------------------ assemblage de main.c
@@ -322,7 +335,7 @@ for old, new in [("#define C_BG HEX(0x0F1A3F)", "#define C_BG HEX(0x000000)"),
                  ("#define C_GOLD HEX(0xFFD34E)", "#define C_GOLD HEX(0xFFDE00)"),
                  ("#define C_TXT HEX(0xE8ECFF)", "#define C_TXT HEX(0xF2F2F2)"),
                  ("#define C_DIM HEX(0x8D98C4)", "#define C_DIM HEX(0x9C9C9C)"),
-                 ('eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecCalc";',
+                 ('eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecForm";',
                   'eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecForm";'),
                  ('header("ElecCalc", "formules d\'électrotechnique");', 'header("ElecForm", "formules d\'électrotechnique");'),
                  ("enum { S_CHAP, S_LIST, S_FICHE };", "enum { S_CHAP, S_LIST, S_FICHE, S_SPLASH };"),

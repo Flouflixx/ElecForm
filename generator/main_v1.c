@@ -17,7 +17,7 @@
 #include "../../../games/common/epsilon_app.h"
 #include "../../../games/common/epsilon_files.h"
 #ifndef HOST /* (a computer build has no app header) */
-const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecCalc";
+const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecForm";
 const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 #endif
 void np_push(int x, int y, int w, int h, const color_t *px) {
@@ -479,7 +479,7 @@ static void scene(void *ctx) {
   gfx_fill(0, 0, SCREEN_W, SCREEN_H, C_BG);
   if (scr == S_CHAP) {
     menu_rows(NCHAP, 0, chap_sel, t_chap, s_chap);
-    header("ElecCalc", "formules d'électrotechnique");
+    header("ElecForm", "formules d'électrotechnique");
     footer("Haut/Bas : choisir   OK : ouvrir   Retour : quitter", C_DIM);
     return;
   }
