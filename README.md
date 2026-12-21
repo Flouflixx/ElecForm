@@ -24,7 +24,7 @@ Choisis une formule, remplis les valeurs que tu connais, laisse une case vide : 
 3. Ouvre **[my.numworks.com/apps](https://my.numworks.com/apps)** dans **Google Chrome** (ou Edge), ajoute le fichier `.nwa` et envoie-le sur la calculatrice.
 4. L'appli **ElecForm** apparaît sur l'écran d'accueil.
 
-Testée sur **NumWorks N0120**. Les N0110 et N0115 devraient aussi fonctionner (un peu plus lentes).
+Testée sur **NumWorks N0120 et N0115**. Les N0110 devrait aussi fonctionner.
 
 ## Utiliser
 
