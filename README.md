@@ -32,6 +32,8 @@ Testée sur **NumWorks N0120**. Les N0110 et N0115 devraient aussi fonctionner (
 - Chaque formule a deux onglets (**Gauche / Droite**) :
   - **À quoi ça sert** : le rôle de la formule, les conditions, un exemple chiffré.
   - **Calcul** : tape les valeurs connues et **laisse une seule case vide** : c'est elle qui est calculée, avec son unité. **OK** garde le résultat dans la case.
+    Sous les cases, le détail du calcul : la formule écrite pour la case cherchée, la même formule avec tes valeurs, puis le résultat avec son unité (les conversions d'unités, comme uF en F, y sont écrites).
+  - **Unités au choix** : sur une case, **Droite** passe sur son unité (petit triangle doré), puis **Haut / Bas** la change (µ, m, k, M... et quelques cas à part : mm², cm², kWh, min, h, tr/min, km/h, bar). **OK** ou **Gauche** revient à la valeur. L'appli convertit avant de calculer, et la case cherchée affiche son résultat dans l'unité que tu as choisie (0,0047 A → 4,7 mA). Le détail du calcul écrit chaque conversion (R = 2.2 kOhm = 2200 Ohm).
 - **216 fiches sur 252** ont un troisième onglet à droite, **Schéma**, souvent **animé** : montages, courbes et diagrammes (Fresnel, Kapp, Behn-Eschenburg, triangle des puissances), schémas de liaison à la terre avec le courant de défaut qui circule, redresseurs et onduleurs avec alpha qui varie, machines, asservissement, Bode, mécanique, thermique, fluides, capteurs, lumière.
 - Le Schéma s'adapte à la fiche : la formule est rappelée en haut, et ses grandeurs sont surlignées sur le dessin (la grandeur cherchée en or). Quand plusieurs fiches partagent un dessin, chacune y voit ses propres noms et sa relation.
 
@@ -41,7 +43,7 @@ Testée sur **NumWorks N0120**. Les N0110 et N0115 devraient aussi fonctionner (
 </p>
 
 - Certaines cases ont une valeur par défaut (230 V, 50 Hz, rho du cuivre...) que tu peux modifier.
-- Les angles sont en **degrés**, les capacités en **uF**, les inductances en **mH**, sauf indication contraire sous la case.
+- Les angles sont en **degrés**, les capacités en **µF**, les inductances en **mH**, sauf indication contraire sous la case : ce sont les unités proposées à l'ouverture de la fiche, que tu peux changer.
 
 ## Contenu : 2 matières, 23 chapitres, 252 fiches
 
@@ -78,7 +80,7 @@ Testée sur **NumWorks N0120**. Les N0110 et N0115 devraient aussi fonctionner (
 | Mesure et capteurs | CAN, échantillonnage, 4-20 mA, Pt100 | 5 |
 | Asservissements | Temps de réponse, précision, Broïda, marges | 8 |
 
-Le code de chaque formule est **testé automatiquement** : pour chaque fiche, chaque case est calculée à partir des autres et comparée à la valeur attendue (plus de 1100 tests), plus des exemples chiffrés vérifiés à la main.
+Le code de chaque formule est **testé automatiquement** : pour chaque fiche, chaque case est calculée à partir des autres et comparée à la valeur attendue, puis refaite avec d'autres unités (plus de 2100 tests), plus des exemples chiffrés vérifiés à la main.
 
 ## Attention
 
@@ -106,6 +108,10 @@ sh generator/test.sh        # régénère generator/main.c et lance tous les tes
 ```
 
 Puis recopie dans `elecform/src/main.c` **seulement** la partie comprise entre les lignes `CORE BEGIN` et `CORE END` de `generator/main.c` : le reste de `elecform/src/main.c` (l'interface, le thème, l'onglet Schéma) a été retouché à la main et serait écrasé.
+
+Chaque fiche a aussi, pour chaque case, la formule écrite pour la calculer (onglet Calcul) : elles sont générées pour les formules en produit et écrites à la main dans `generator/gen/steps_data.py` pour les autres. `test.sh` les vérifie toutes : avec les valeurs de test et les exemples du cours, la formule écrite doit redonner le résultat de l'appli.
+
+Les unités au choix sont décrites dans `generator/gen/units.py` (familles d'unités, chacune = m x 10^p unité de base). `test.sh` refait chaque test et chaque exemple du cours avec d'autres unités que celles de la fiche.
 
 Contraintes de la calculatrice : calculs en `float` uniquement, pas de librairie mathématique (sin, cos, exp, log sont écrits à la main dans `generator/gen/mathf.c`), texte en ASCII et lettres accentuées (pas de lettres grecques ni de racine carrée).
 

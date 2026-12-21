@@ -7,6 +7,7 @@ import fiches_a, fiches_b   # noqa  (remplissent dsl.CHAPTERS)
 import fiches_c   # noqa
 import fiches_d   # noqa  (ajouts de la version 1.1)
 import fiches_e   # noqa  (v1.2 : matieres, textes)
+import units      # v1.8 : unites au choix
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CH = dsl.CHAPTERS
@@ -182,6 +183,67 @@ for ch in CH:
                 w("static float a_%s(const float *x) { return %s; }" % (f["id"], a[2]))
                 aux_of[f["id"]] = "a_" + f["id"]
 
+# ------------------------------------------------------------ etapes du calcul (onglet Calcul)
+import steps, steps_data
+
+
+def full_vals(f):
+    src = byid[f["src"]] if f["kind"] == "reuse" else f
+    if src["id"] in steps_data.LEGACY:
+        fn, smp = steps_data.LEGACY[src["id"]]
+        v = [0.0] + list(smp)
+        v[0] = fn(v)
+        return v
+    if "ref" not in src or "sample" not in src:
+        return None
+    v = [0.0] + list(src["sample"])
+    v[0] = src["ref"](v)
+    return v
+
+
+w("")
+for ch in CH:
+    for f in ch["f"]:
+        vs = vars_of(f)
+        syms = [v[0] for v in vs]
+        steps._vals[f["id"]] = full_vals(f)
+        src = byid[f["src"]] if f["kind"] == "reuse" else None
+        if src is not None:
+            steps._vals[src["id"]] = full_vals(src)
+        try:
+            st = steps.build(f, syms, src, [v[0] for v in vars_of(src)] if src else None)
+        except ValueError as e:
+            err(str(e))
+            st = [None] * len(syms)
+        f["_steps"] = st
+        val = full_vals(f)
+        noinv = (src or f).get("noinv", [])
+        for u, t in enumerate(st):
+            where = "%s/%s etape %d" % (ch["title"], f["id"], u)
+            if t is None:
+                continue
+            lint_text(where, t)
+            if u in noinv:
+                err(where + " : case non calculable, ecriture en trop")
+            lhs, rhs = t.split(" = ", 1)
+            if lhs != steps.disp(syms[u]):
+                err(where + " : membre de gauche %r" % lhs)
+            for k, wd in steps.tokens(rhs):
+                if k == "word" and wd not in syms and wd not in ("pi", "phi", "puissance"):
+                    err(where + " : mot inconnu %r" % wd)
+            if val is None:
+                err(where + " : pas de valeurs d'essai")
+                continue
+            try:
+                r = steps.evaluate(steps.substitute(rhs, syms, u, val, True))
+            except Exception as e:
+                err(where + " : %s" % e)
+                continue
+            if abs(r - val[u]) > 1e-5 * max(abs(val[u]), 1e-9) and abs(r - val[u]) > 1e-9:
+                err(where + " : %.7g au lieu de %.7g  [%s]" % (r, val[u], t))
+        w("static const char *const st_%s[] = {%s};" % (f["id"], ", ".join(
+            '"%s"' % t if t else "0" for t in st)))
+
 # ------------------------------------------------------------ fiches
 w("")
 for ch in CH:
@@ -199,8 +261,8 @@ for ch in CH:
             ax = '"%s", "%s", %s' % (a[0], a[1], aux_of[f["id"]])
         else:
             ax = "0, 0, 0"
-        w('    {"%s", "%s",\n     %s,\n     %d, %s, %s, %s},' % (f["title"], f["formula"], cstr(f["why"]), len(vs), vname,
-                                                                   solver_of[f["id"]], ax))
+        w('    {"%s", "%s",\n     %s,\n     %d, %s, %s, %s, st_%s},' % (f["title"], f["formula"], cstr(f["why"]), len(vs), vname,
+                                                                   solver_of[f["id"]], ax, f["id"]))
     w("};")
 w("")
 w("static const chapter_t chapters[] = {")
@@ -228,8 +290,11 @@ b = src.index("/* ---- le calcul a partir des cases ---- */")
 head, tail = src[:a], src[b:]
 
 # en-tete : enum, helpers, lmax_c
+assert "  aux_fn aux;\n} formula_t;" in head
+head = head.replace("  aux_fn aux;\n} formula_t;", "  aux_fn aux;\n  const char *const *steps; /* la formule ecrite pour chaque inconnue (0 : pas d'ecriture simple) */\n} formula_t;")
 head = head.replace("enum { E_NONE = 0, E_DIV = 1, E_RANGE = 2 };", "enum { E_NONE = 0, E_DIV = 1, E_RANGE = 2, E_NOINV = 3 };")
 helpers = "".join(open(os.path.join(ROOT, "gen", n), encoding="utf-8").read() for n in ("helpers.c", "mathf.c", "helpers2.c"))
+helpers += units.emit_c() + "".join(open(os.path.join(ROOT, "gen", n), encoding="utf-8").read() for n in ("units.c", "steps.c"))
 head = head.replace("/* ---- R = rho L / S */", helpers + "\n/* ---- R = rho L / S */", 1)
 # lmax : version a coefficient
 old_l = head[head.index("/* ---- TN : Lmax"):]
@@ -238,6 +303,24 @@ new_l = new_l.replace("0.8f * u0", "c * u0").replace("0.8f * sph", "c * sph")
 new_l = new_l.rstrip() + "\nstatic int s_lmax(int u, const float *x, float *o) { return lmax_c(u, x, o, 0.8f); }\n\n"
 head = head.replace(old_l, new_l)
 
+# v1.8 : unites au choix. k[i] : 1 (unite choisie) = k[i] (unite de la fiche) ; k = 0 : unites de la fiche
+tail = tail.replace("  float aux;   /* resultat annexe */\n} calc_t;",
+                    "  float aux;   /* resultat annexe */\n  float disp;  /* resultat dans l'unite choisie pour sa case */\n} calc_t;")
+tail = tail.replace("static void compute(const formula_t *f, char b[][TXT + 1], calc_t *c) {",
+                    "static void compute(const formula_t *f, char b[][TXT + 1], const float *k, calc_t *c) {")
+tail = tail.replace("""      c->state = R_BAD, c->u = i;
+      return;
+    }
+  }""", """      c->state = R_BAD, c->u = i;
+      return;
+    } else if (k) {
+      x[i] *= k[i];
+    }
+  }""")
+tail = tail.replace("""    c->state = R_OK;
+    x[u] = c->res;""", """    c->state = R_OK;
+    c->disp = k ? c->res / k[u] : c->res;
+    x[u] = c->res;""")
 tail = tail.replace("enum { R_OK, R_NEED, R_NONE, R_BAD, R_DIV, R_RANGE };", "enum { R_OK, R_NEED, R_NONE, R_BAD, R_DIV, R_RANGE, R_NOINV };")
 tail = tail.replace("  if (r == E_DIV) c->state = R_DIV;\n  else if (r) c->state = R_RANGE;",
                     "  if (r == E_DIV) c->state = R_DIV;\n  else if (r == E_NOINV) c->state = R_NOINV;\n  else if (r) c->state = R_RANGE;")
@@ -287,6 +370,8 @@ static void bolt(int cx, int top, int h, color_t c) {
 """
 
 def rep(text, old, new):
+    if old not in text and new in text:
+        return text  # deja fait (main_v1.c renomme ElecForm)
     assert old in text, old[:60]
     return text.replace(old, new, 1)
 
@@ -387,6 +472,32 @@ def full(f, vs):
     return v
 
 
+NUT = [0]
+
+
+def unit_test(tid, ci, fi, u, vs, strs, exp, tol):
+    """v1.8 : le meme test avec d'autres unites que celles de la fiche (cases tapees et resultat)"""
+    sel, conv, k_u = [], [], 1.0
+    for i, var in enumerate(vs):
+        fam, base = units.find(var[2])
+        if fam is None or len(fam) < 2:
+            sel.append(""), conv.append(strs[i])
+            continue
+        j = (base + 1 + (ci + fi + i + u) % (len(fam) - 1)) % len(fam)  # une autre unite de la famille
+        sel.append(fam[j][0])
+        if i == u:
+            conv.append("")
+            k_u = units.factor(fam, j, base)
+        else:
+            conv.append(units.convert_text(strs[i], fam, base, j))
+    if not any(sel) or exp == 0:  # (resultat nul : reste d'une soustraction, sans unite qui compte)
+        return
+    NUT[0] += 1
+    t('  run("%s", %d, %d, %d, (const char *[]){%s}, (const char *[]){%s}, %s, %s, 0);' % (
+        tid, ci, fi, u, ", ".join('"%s"' % s for s in conv), ", ".join('"%s"' % s for s in sel),
+        repr(float(exp / k_u)), repr(float(max(tol, 1e-5)))))
+
+
 for ci, ch in enumerate(CH):
     for fi, f in enumerate(ch["f"]):
         vs = vars_of(f)
@@ -398,9 +509,11 @@ for ci, ch in enumerate(CH):
             for u in range(n):
                 strs = ["" if i == u else fmtv(v[i]) for i in range(n)]
                 exp = v[u]
-                t('  run("%s", %d, %d, %d, (const char *[]){%s}, %s, %s, %d);' % (
+                t('  run("%s", %d, %d, %d, (const char *[]){%s}, 0, %s, %s, %d);' % (
                     f["id"] + "/rt", ci, fi, u, ", ".join('"%s"' % s for s in strs), repr(float(exp)), "2e-3",
                     1 if u in noinv else 0))
+                if u not in noinv:
+                    unit_test(f["id"] + "/rtu", ci, fi, u, vs, strs, exp, 2e-3)
         elif f["kind"] != "legacy":
             err("%s : pas de ref/sample" % f["id"])
         for (given, u, exp, tol) in f.get("anchors", []):
@@ -415,42 +528,70 @@ for ci, ch in enumerate(CH):
                 else:
                     err("%s : ancre incomplete (case %d)" % (f["id"], i))
                     strs.append("1")
-            t('  run("%s", %d, %d, %d, (const char *[]){%s}, %s, %s, 0);' % (
+            t('  run("%s", %d, %d, %d, (const char *[]){%s}, 0, %s, %s, 0);' % (
                 f["id"] + "/ex", ci, fi, u, ", ".join('"%s"' % s for s in strs), repr(float(exp)), repr(float(tol))))
+            unit_test(f["id"] + "/exu", ci, fi, u, vs, strs, exp, tol)
 
 test_c = '''#include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <math.h>
+#include <string.h>
 #include "core.h"
 static int fails, tests;
-static void run(const char *id, int ci, int fi, int u, const char **vals, double expect, double tol, int noinv) {
+static FILE *l2;
+static int sel_of(const char *name) { /* indice dans un_tab d'une unite (nom affiche), -1 si "" */
+  if (!name[0]) return -1;
+  for (int i = 0; i < UN_N; i++)
+    if (un_tab[i].u && !strcmp(un_tab[i].u, name)) return i;
+  printf("unite inconnue %s\\n", name);
+  fails++;
+  return -1;
+}
+/* units : 0 (unites de la fiche) ou l'unite choisie pour chaque case ("" : celle de la fiche) */
+static void run(const char *id, int ci, int fi, int u, const char **vals, const char **units, double expect, double tol, int noinv) {
   const formula_t *f = &chapters[ci].f[fi];
-  char b[MAXV][TXT + 1];
+  char b[MAXV][TXT + 1], bb[MAXV][STXT];
+  float k[MAXV];
   for (int i = 0; i < f->n; i++) {
     const char *s = i == u ? "" : vals[i];
-    int k = 0;
-    while (s[k] && k < TXT) b[i][k] = s[k], k++;
-    b[i][k] = 0;
+    int n = 0;
+    if (slen(s) > TXT) { printf("FAIL %s : case %d trop longue (%s)\\n", id, i, s); fails++; }
+    while (s[n] && n < TXT) b[i][n] = s[n], n++;
+    b[i][n] = 0;
+    int sel = units ? sel_of(units[i]) : -1, base = un_find(f->v[i].unit);
+    if (sel < 0) sel = base;
+    if (units && units[i][0] && base < 0) { printf("FAIL %s : %s n'a pas d'autre unite\\n", id, f->v[i].unit); fails++; }
+    k[i] = un_factor(sel, base);
+    un_text(b[i], sel, base, bb[i]);
   }
   calc_t cs;
-  compute(f, b, &cs);
+  compute(f, b, units ? k : 0, &cs);
   tests++;
   if (noinv) {
     if (cs.state != R_NOINV) { printf("FAIL %s u=%d : etat %d au lieu de R_NOINV\\n", id, u, cs.state); fails++; }
     return;
   }
   if (cs.state != R_OK) { printf("FAIL %s u=%d : etat %d (attendu %g)\\n", id, u, cs.state, expect); fails++; return; }
-  double err = fabs((double)cs.res - expect), sc = fabs(expect);
+  if (l2 && f->steps && f->steps[u]) { /* ligne 2 des etapes, verifiee par gen/check_steps.py */
+    const char *r = f->steps[u];
+    while (*r && !(r[0] == '=' && r[1] == ' ')) r++;
+    char o[200];
+    steps_line2(f, u, r + 2, (const char (*)[STXT])bb, o, (int)sizeof o);
+    fprintf(l2, "%s\\t%d\\t%.9g\\t%s\\n", id, u, (double)cs.res, o);
+  }
+  double err = fabs((double)cs.disp - expect), sc = fabs(expect);
   if (sc < 1e-12) sc = 1e-12;
-  if (err / sc > tol && err > 1e-9) { printf("FAIL %s u=%d : %.7g au lieu de %.7g\\n", id, u, (double)cs.res, expect); fails++; }
+  if (err / sc > tol && err > 1e-9) { printf("FAIL %s u=%d : %.7g au lieu de %.7g\\n", id, u, (double)cs.disp, expect); fails++; }
 }
 int main(void) {
+  l2 = fopen("gen/line2.txt", "w");
 @@TESTS@@
-  printf("%d tests, %d echecs\\n", tests, fails);
+  fclose(l2);
+  printf("%d tests (dont @@NUT@@ avec d'autres unites), %d echecs\\n", tests, fails);
   return fails != 0;
 }
-'''.replace("@@TESTS@@", "\n".join(T))
+'''.replace("@@TESTS@@", "\n".join(T)).replace("@@NUT@@", str(NUT[0]))
 open(os.path.join(ROOT, "gen", "test_all.c"), "w").write(test_c)
 
 # liste des textes pour la mesure de largeur

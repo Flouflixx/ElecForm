@@ -178,7 +178,7 @@ static int s_cable(int u, const float *x, float *o) {
   return E_NONE;
 }
 
-/* ---- TT : IDn (mA) <= UL / RA */
+/* ---- TT : IDn (mA) <= UL / Ra */
 static int s_tt(int u, const float *x, float *o) {
   float idn = x[0], ul = x[1], ra = x[2];
   switch (u) {

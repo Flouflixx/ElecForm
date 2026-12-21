@@ -9,3 +9,4 @@ generator/gen/test_math
 generator/gen/test_all.c
 generator/gen/texts.txt
 generator/gen/tail_check.txt
+generator/gen/line2.txt

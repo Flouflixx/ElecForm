@@ -13,3 +13,4 @@ gcc -O1 -Wall -Wextra -Wdouble-promotion -Wno-unused-function -Wno-unused-parame
 ./gen/test_all
 gcc -O1 -Wall -Wextra -Wdouble-promotion -Wno-unused-function -Igen gen/test_math.c -o gen/test_math -lm
 ./gen/test_math
+python3 gen/check_steps.py
