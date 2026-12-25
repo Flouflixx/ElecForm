@@ -88,26 +88,35 @@ ElecForm est une **aide-mémoire et un outil de calcul**, pas une référence no
 
 ## Compiler soi-même
 
-ElecForm est construit avec le kit de **[NumPlay](https://github.com/Mason363/NumPlay)**.
+ElecForm n'utilise que l'API officielle NumWorks (`eadk.h`). Le dessin et la police sont dans `elecform/src/nb_gfx.h` et `font_prop.h` (issus de [NumBase](#crédits), notre petite base maison).
 
 ```bash
-git clone https://github.com/Mason363/NumPlay
-cd NumPlay
-python3 tools/setup.py            # installe le compilateur ARM et nwlink (voir la doc de NumPlay)
-# copie le dossier "elecform" de ce dépôt dans NumPlay/games/
-make -C games/elecform NWLINK=nwlink
-# résultat : games/elecform/output/elecform.nwa
+python3 tools/setup.py                     # une seule fois : installe le compilateur ARM et nwlink (Node.js requis)
+python3 tools/build.py elecform --name ElecForm
+# résultat : elecform/output/ElecForm.nwa
+```
+
+Sous Windows, remplace `python3` par `python`. Envoie ensuite le fichier `.nwa` sur [my.numworks.com/apps](https://my.numworks.com/apps).
+
+### Contrôles sur PC
+
+```bash
+sh generator/test.sh            # régénère elecform/src/core.h et lance tous les tests de calcul (gcc + python3)
+sh tools/check.sh               # chaque grandeur d'une fiche apparaît sur son schéma
+sh tools/check.sh --overlap     # aucun texte posé sur un trait ou une courbe (hors lettres dans leur composant)
+sh tools/check.sh --fit         # aucun texte ne dépasse de sa place
+sh tools/check.sh --shots dossier   # une image PPM par schéma
 ```
 
 ### Modifier ou ajouter des formules
 
-`elecform/src/main.c` est **généré** par un script Python à partir de fiches décrites dans `generator/gen/fiches_*.py` (une fiche = quelques lignes : titre, formule, texte, variables, exemple de test).
+La table des fiches et le calcul (`elecform/src/core.h`) sont **générés** par un script Python à partir de fiches décrites dans `generator/gen/fiches_*.py` (une fiche = quelques lignes : titre, formule, texte, variables, exemple de test). `elecform/src/main.c` (l'interface, le thème, l'onglet Schéma) est écrit à la main.
 
 ```bash
-sh generator/test.sh        # régénère generator/main.c et lance tous les tests (gcc + python3 requis)
+sh generator/test.sh        # régénère elecform/src/core.h et lance tous les tests (gcc + python3 requis)
 ```
 
-Puis recopie dans `elecform/src/main.c` **seulement** la partie comprise entre les lignes `CORE BEGIN` et `CORE END` de `generator/main.c` : le reste de `elecform/src/main.c` (l'interface, le thème, l'onglet Schéma) a été retouché à la main et serait écrasé.
+Ne modifie jamais `core.h` à la main : il serait écrasé au prochain `test.sh`.
 
 Chaque fiche a aussi, pour chaque case, la formule écrite pour la calculer (onglet Calcul) : elles sont générées pour les formules en produit et écrites à la main dans `generator/gen/steps_data.py` pour les autres. `test.sh` les vérifie toutes : avec les valeurs de test et les exemples du cours, la formule écrite doit redonner le résultat de l'appli.
 
@@ -119,11 +128,12 @@ Contraintes de la calculatrice : calculs en `float` uniquement, pas de librairie
 
 - **Auteur et idée du projet :** Flouflixx, étudiant en BTS Électrotechnique.
 - **Développement :** réalisé avec l'aide de **Claude** (Anthropic), qui a écrit l'essentiel du code, des tests et des fiches.
-- **Base technique :** [NumPlay](https://github.com/Mason363/NumPlay) par **Mason363** (moteur d'affichage, polices, outils de compilation) sous licence GPL-3.0.
+- **Base technique :** NumBase, notre petit socle de code (dessin par bandes, police, outils de compilation) écrit pour ces apps, par-dessus l'API officielle EADK de NumWorks. Il n'utilise aucun code de NumPlay. Les versions 1.0 à 1.1.1 d'ElecForm, elles, étaient construites avec le kit [NumPlay](https://github.com/Mason363/NumPlay) (GPL-3.0) et restent sous cette licence.
+- **Police :** [Liberation Sans](https://github.com/liberationfonts) (licence SIL OFL 1.1, voir `licenses/`).
 - **NumWorks** et l'API EADK pour les applications externes.
 
 ## Licence
 
-[GNU GPL v3](LICENSE), comme NumPlay dont ElecForm reprend des composants. Tu peux utiliser, étudier, modifier et partager l'appli à condition de garder la même licence et de publier les sources.
+[MIT](LICENSE) à partir de la version 1.2.0 : tu peux utiliser, copier, modifier et partager l'appli librement, en gardant la mention de licence. Exception : les formes de la police (`font_prop.h`) restent sous licence SIL OFL 1.1.
 
 ElecForm n'est affilié ni à NumWorks ni à NumPlay.

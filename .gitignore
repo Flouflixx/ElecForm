@@ -4,6 +4,7 @@ build/
 __pycache__/
 generator/main.c
 generator/gen/core.h
+generator/gen/*.txt.tmp
 generator/gen/test_all*
 generator/gen/test_math
 generator/gen/test_all.c

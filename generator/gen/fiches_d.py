@@ -135,7 +135,7 @@ mono(c, "qmc", "Énergie pour chauffer", "Q = m x c x dT",
      "Énergie à apporter pour élever de dT la température d'une masse m (variation d'énergie interne). c : capacité "
      "thermique massique ; eau 4185, acier 460, cuivre 385, aluminium 900 J/(kg.K). 1 kWh = 3,6e6 J.\n"
      "Ex : 200 L d'eau chauffés de 50 degrés : Q = 41,85e6 J (11,6 kWh).",
-     [V("Q", "Énergie", "J"), V("m", "Masse", "kg"), V("c", "Capacité massique", "J/kg/K", "4185"),
+     [V("Q", "Énergie", "J"), V("m", "Masse", "kg"), V("c", "Capacité mass.", "J/kg/K", "4185"),
       V("dT", "Élévation", "K")], 1, [1, 1, 1], [200, 4185, 50],
      anchors=[({1: 200, 3: 50}, 0, 41.85e6, 1e-4)])
 mono(c, "qml", "Changement d'état", "Q = m x L",
@@ -148,7 +148,7 @@ mono(c, "tchauf", "Temps de chauffe", "t = m x c x dT / P",
      "Durée pour chauffer une masse m de dT avec une puissance de chauffe P, sans pertes. Avec des pertes, utilise la "
      "puissance réellement transmise (rendement x P).\n"
      "Ex : chauffe-eau 200 L, +50 degrés, 2200 W : t = 19 023 s (5 h 17).",
-     [V("t", "Durée", "s"), V("m", "Masse", "kg"), V("c", "Capacité massique", "J/kg/K", "4185"),
+     [V("t", "Durée", "s"), V("m", "Masse", "kg"), V("c", "Capacité mass.", "J/kg/K", "4185"),
       V("dT", "Élévation", "K"), V("P", "Puissance", "W")], 1, [1, 1, 1, -1], [200, 4185, 50, 2200],
      anchors=[({1: 200, 3: 50, 4: 2200}, 0, 19022.73, 1e-4)])
 mono(c, "rthp", "Résistance thermique paroi", "Rth = e / (lambda x S)",
@@ -170,7 +170,7 @@ cust(c, "tjonc", "Échauffement d'un composant", "theta = theta_a + Rth x P",
      "dans une ambiance à theta_a. Rth : résistance thermique totale jusqu'à l'air ambiant.\n"
      "Ex : 30 W, Rth = 1,5 K/W, ambiance 40 degrés : theta = 85 degrés.",
      [V("th", "Température", "degC"), V("tha", "Ambiante", "degC", "40"), V("Rth", "Rés. thermique", "K/W"),
-      V("P", "Puissance dissipée", "W")],
+      V("P", "Puiss. dissipée", "W")],
      """switch(u){
  case 0: *o=x[1]+x[2]*x[3]; break;
  case 1: *o=x[0]-x[2]*x[3]; break;

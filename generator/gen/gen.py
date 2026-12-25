@@ -378,73 +378,8 @@ def rep(text, old, new):
 
 head = rep(head, "#define MAXV 6   /* variables par formule (6 lignes a l'ecran) */",
            "#define MAXV 8   /* variables par formule (6 lignes visibles, defilement au-dela) */")
-tail = rep(tail, "list_top, tab, row, wscroll, wmax;", "list_top, tab, row, vtop, wscroll, wmax;")
-tail = rep(tail, "    for (int i = 0; i < cur->n; i++) draw_row(i, 62 + i * 26);\n",
-           """    for (int i = vtop; i < cur->n && i < vtop + 6; i++) draw_row(i, 62 + (i - vtop) * 26);
-    if (cur->n > 6) { /* barre de defilement */
-      gfx_fill(317, 62, 3, 156, C_HEAD);
-      int h = 156 * 6 / cur->n, y0 = 62 + (156 - h) * vtop / (cur->n - 6);
-      gfx_fill(317, y0, 3, h, C_DIM);
-    }
-""")
-tail = rep(tail, "if (cs.state == R_OK && cur->aux) {", "if (cs.state == R_OK && cur->aux && cur->n - vtop <= 5) {")
-tail = rep(tail, "put(&np_font_body, 12, 62 + cur->n * 26 + 22, s, C_GOLD, true);", "put(&np_font_body, 12, 62 + (cur->n - vtop) * 26 + 22, s, C_GOLD, true);")
-tail = rep(tail, "cur = f, tab = 0, row = 0, wscroll = 0;", "cur = f, tab = 0, row = 0, vtop = 0, wscroll = 0;")
-tail = rep(tail, "  if (dn) row = (row + 1) % cur->n;\n", """  if (dn) row = (row + 1) % cur->n;
-  if (row < vtop) vtop = row;
-  if (row > vtop + 5) vtop = row - 5;
-""")
-
-menu_old = '''static void menu_rows(int n, int top, int sel, const char *(*title)(int), const char *(*sub)(int)) {
-  for (int i = top; i < n && i < top + 5; i++) {'''
-menu_new = '''static void menu_rows(int n, int top, int sel, const char *(*title)(int), const char *(*sub)(int)) {
-  if (n > 5) { /* barre de defilement */
-    gfx_fill(314, 46, 3, 177, C_HEAD);
-    int h = 177 * 5 / n, y0 = 46 + (177 - h) * top / (n - 5);
-    gfx_fill(314, y0, 3, h, C_DIM);
-  }
-  for (int i = top; i < n && i < top + 5; i++) {'''
-assert menu_old in tail
-tail = tail.replace(menu_old, menu_new)
-tail = tail.replace("gfx_rrect(8, y, 304, 33, 9, C_SEL, 256);", "gfx_rrect(8, y, 302, 33, 9, C_SEL, 256);")
-
 main_c = head + gen_c + "\n" + tail
 
-# ---- theme noir / jaune, nom, ecran d'accueil, eclair en filigrane
-for old, new in [("#define C_BG HEX(0x0F1A3F)", "#define C_BG HEX(0x000000)"),
-                 ("#define C_HEAD HEX(0x0A1130)", "#define C_HEAD HEX(0x0E0E0E)"),
-                 ("#define C_SEL HEX(0x2A3F85)", "#define C_SEL HEX(0x3A3300)"),
-                 ("#define C_BOX HEX(0x0A1233)", "#define C_BOX HEX(0x161616)"),
-                 ("#define C_BOXRES HEX(0x3A3210)", "#define C_BOXRES HEX(0x4A4000)"),
-                 ("#define C_FORM HEX(0x1F2F6B)", "#define C_FORM HEX(0x2A2600)"),
-                 ("#define C_GOLD HEX(0xFFD34E)", "#define C_GOLD HEX(0xFFDE00)"),
-                 ("#define C_TXT HEX(0xE8ECFF)", "#define C_TXT HEX(0xF2F2F2)"),
-                 ("#define C_DIM HEX(0x8D98C4)", "#define C_DIM HEX(0x9C9C9C)"),
-                 ('eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecForm";',
-                  'eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "ElecForm";'),
-                 ('header("ElecCalc", "formules d\'électrotechnique");', 'header("ElecForm", "formules d\'électrotechnique");'),
-                 ("enum { S_CHAP, S_LIST, S_FICHE };", "enum { S_CHAP, S_LIST, S_FICHE, S_SPLASH };"),
-                 ("static int scr = S_CHAP,", "static int scr = S_SPLASH,"),
-                 ("static void scene(void *ctx) {\n  (void)ctx;\n  gfx_fill(0, 0, SCREEN_W, SCREEN_H, C_BG);\n",
-                  BOLT_C + """static void scene(void *ctx) {
-  (void)ctx;
-  gfx_fill(0, 0, SCREEN_W, SCREEN_H, C_BG);
-  if (scr == S_SPLASH) {
-    bolt(160, 12, 160, C_GOLD);
-    int w = put(&np_font_title, 0, 0, "ElecForm", 0, false);
-    put(&np_font_title, 160 - w / 2, 204, "ElecForm", C_GOLD, true);
-    const char *sb = "formules d'électrotechnique";
-    put(&np_font_small, 160 - put(&np_font_small, 0, 0, sb, 0, false) / 2, 226, sb, C_DIM, true);
-    return;
-  }
-  bolt(160, 44, 180, C_WM);
-"""),
-                 ("  if (scr == S_CHAP) {\n    if (back) return -1;",
-                  "  if (scr == S_SPLASH) {\n    if (back) return -1;\n    scr = S_CHAP;\n    return 1;\n  }\n  if (scr == S_CHAP) {\n    if (back) return -1;"),
-                 ("  uint32_t rep_at = 0;\n", "  uint32_t rep_at = 0, t0 = (uint32_t)eadk_timing_millis();\n"),
-                 ("    if (dirty) gfx_render(", "    if (scr == S_SPLASH && (int32_t)(now - t0) > 1600) scr = S_CHAP, dirty = true;\n    if (dirty) gfx_render(")]:
-    main_c = rep(main_c, old, new)
-main_c = rep(main_c, "#define C_RED", "#define C_WM HEX(0x1D1A00)\n#define C_RED")
 open(os.path.join(ROOT, "main.c"), "w", encoding="utf-8").write(main_c)
 
 # ------------------------------------------------------------ tests

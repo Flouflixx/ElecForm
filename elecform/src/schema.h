@@ -427,7 +427,7 @@ static void sch_tn(void) {
   s_label(150, ly[0] - 4, "Id", g->amp, 1, 0);
   if (s_has("Lmax")) { /* longueur maximale : la ligne entre le disjoncteur et le recepteur */
     s_cote(132, 228, 158, "Lmax", g->part);
-    s_label(200, ly[0] - 4, "Sph", g->part, 1, 0), s_label(200, ly[4] + 13, "SPE", g->part, 1, 0);
+    s_label(200, ly[0] - 6, "Sph", g->part, 1, 0), s_label(200, ly[4] + 13, "SPE", g->part, 1, 0);
     s_note(56, 174, "m = Sph / SPE");
     s_note(56, 187, "rho = 0,0225 (cuivre)");
     s_note(56, 200, "Id >= Ia : ça coupe");
@@ -1458,7 +1458,7 @@ static void sch_pdelta(void) {
     py = y;
   }
   s_hdash(x0 + 2, x0 + w / 2, y0 - h, g->dim), s_vdash(x0 + w / 2, y0 - h, y0, g->dim);
-  s_label(x0 + w / 2 + 6, y0 - h + 2, "Pmax = 3 E V / X", g->dim, 0, 0);
+  s_label(x0 + w / 2 + 6, y0 - h - 3, "Pmax = 3 E V / X", g->dim, 0, 0);
   s_label(x0 + w / 2, y0 + 12, "90", g->dim, 1, 0);
   /* le point de fonctionnement : la charge varie, delta suit */
   float d = 0.35f + 0.5f * (0.5f - 0.5f * s_cos(2.0f * S_PI * (float)(g->t % 6000u) / 6000.0f)); /* 20 a 49 degres */
@@ -1531,7 +1531,7 @@ static void sch_it2(void) {
     s_hdash(132, 154, 70, g->part), s_hdash(132, 154, 120, g->part), s_vdash(132, 70, 120, g->part), s_vdash(154, 70, 120, g->part);
     s_label(143, 132, "Ia", g->part, 1, 0);
     s_cote(166, 236, 130, "Lmax", g->part);
-    s_label(200, ly[0] - 4, "Sph", g->part, 1, 0), s_label(278, 205, "SPE", g->part, 2, 0);
+    s_label(200, ly[0] - 6, "Sph", g->part, 1, 0), s_label(278, 205, "SPE", g->part, 2, 0);
     s_note(70, 214, "m = Sph / SPE   rho = 0,0225 (Cu)");
     return;
   }
@@ -2053,8 +2053,8 @@ static void s_axes(int x0, int y0, int w, int h, const char *xl, const char *yl)
   const sch_ctx_t *g = sg;
   s_box(x0, y0 - h, 1, h, g->dim), s_head(x0, y0 - h - 4, 2, g->dim);
   s_box(x0, y0, w, 1, g->dim), s_head(x0 + w + 4, y0, 0, g->dim);
-  s_label(x0 + 5, y0 - h + 6, yl, g->curve, 0, 0);
-  s_label(x0 + w, y0 + 13, xl, g->dim, 2, 0);
+  s_label(x0 + 7, y0 - h + 6, yl, g->curve, 0, 0);
+  s_label(x0 + w, y0 + 14, xl, g->dim, 2, 0);
 }
 static void sch_capteur(int mode) {
   const sch_ctx_t *g = sg;
